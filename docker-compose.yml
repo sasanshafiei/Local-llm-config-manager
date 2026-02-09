@@ -1,0 +1,55 @@
+services:
+  schema-server:
+    build: ./schema-server
+    container_name: schema-server
+    restart: always
+    volumes:
+      - ./data:/data:ro
+    ports:
+      - "5001:5001"
+
+  values-server:
+    build: ./values-server
+    container_name: values-server
+    restart: always
+    volumes:
+      - ./data:/data
+    ports:
+      - "5002:5002"
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    restart: always
+    environment:
+      - OLLAMA_HOST=0.0.0.0
+    volumes:
+      - ollama:/root/.ollama
+    ports:
+      - "11434:11434"
+
+  bot-server:
+    build: ./bot-server
+    container_name: bot-server
+    restart: always
+    depends_on:
+      - schema-server
+      - values-server
+      - ollama
+    volumes:
+      - ./data:/data
+    ports:
+      - "5003:5003"
+    command:
+      [
+        "python", "main.py",
+        "--listen", "0.0.0.0:5003",
+        "--schema-service", "http://schema-server:5001",
+        "--values-service", "http://values-server:5002",
+        "--ollama", "http://ollama:11434",
+        "--model", "qwen2.5:3b",
+        "--values-dir", "/data/values"
+      ]
+
+volumes:
+  ollama:

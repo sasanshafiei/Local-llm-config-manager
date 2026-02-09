@@ -1,0 +1,191 @@
+{
+  "namespace": "bigdata",
+  "serviceGroup": "tournament",
+  "serviceEnv": "test",
+  "workloads": {
+    "deployments": {},
+    "statefulsets": {
+      "tournament": {
+        "kind": "statefulset",
+        "metadata": {
+          "labels": {}
+        },
+        "replicas": 2,
+        "automountServiceAccountToken": true,
+        "terminationGracePeriodSeconds": 30,
+        "initContainers": {},
+        "nativeSidecarContainers": {},
+        "containers": {
+          "tournament": {
+            "kind": "container",
+            "image": "tournament:3.2.2",
+            "imagePullPolicy": "IfNotPresent",
+            "resources": {
+              "cpu": {
+                "limitMilliCPU": 2500,
+                "requestMilliCPU": 2000
+              },
+              "memory": {
+                "limitMiB": 3625,
+                "requestMiB": 3625
+              }
+            },
+            "readiness": {
+              "initialDelaySeconds": 22,
+              "periodSeconds": 10,
+              "timeoutSeconds": 2,
+              "successThreshold": 1,
+              "failureThreshold": 3,
+              "probe": {
+                "kind": "http",
+                "httpPath": "/ready",
+                "port": 4450,
+                "mergeAction": "overwrite"
+              }
+            },
+            "liveness": {
+              "initialDelaySeconds": 22,
+              "periodSeconds": 10,
+              "timeoutSeconds": 1,
+              "successThreshold": 1,
+              "failureThreshold": 3,
+              "probe": {
+                "kind": "http",
+                "httpPath": "/live",
+                "port": 4450,
+                "mergeAction": "overwrite"
+              }
+            },
+            "startup": {
+              "initialDelaySeconds": 22,
+              "periodSeconds": 10,
+              "timeoutSeconds": 1,
+              "successThreshold": 1,
+              "failureThreshold": 3,
+              "probe": {
+                "kind": "http",
+                "httpPath": "/start",
+                "port": 4450,
+                "mergeAction": "overwrite"
+              }
+            },
+            "ports": {
+              "grpc": {
+                "name": "grpc",
+                "port": 4444,
+                "protocol": "TCP"
+              }
+            },
+            "envs": {},
+            "secretEnvs": {}
+          }
+        },
+        "secrets": {},
+        "strategy": {
+          "kind": "rollingupdate",
+          "rollingUpdate": {
+            "partition": 0
+          },
+          "mergeAction": "overwrite"
+        },
+        "permissions": {
+          "serviceAccount": {
+            "iamRole": "arn:aws:iam::111111111111:role/kubernetes-test-tournament"
+          }
+        },
+        "storages": {
+          "data": {
+            "accessModes": [
+              "ReadWriteOnce"
+            ],
+            "storageGibiBytes": 50,
+            "storageClass": "gp3"
+          }
+        },
+        "injectors": {},
+        "monitorings": {
+          "log": {
+            "enabled": true,
+            "multiLineParser": ""
+          }
+        },
+        "topologySpread": [
+          {
+            "matchLabelKeys": [],
+            "maxSkew": 1,
+            "minDomains": 1,
+            "nodeAffinityPolicy": "Honor",
+            "nodeTaintsPolicy": "Honor",
+            "topologyKey": "topology.kubernetes.io/zone",
+            "whenUnsatisfiable": "DoNotSchedule"
+          }
+        ],
+        "scheduling": {
+          "podDisruptionBudget": {
+            "minAvailable": 1,
+            "maxUnavailable": null
+          }
+        },
+        "readinessGate": {
+          "enabled": false
+        },
+        "podManagementPolicy": "OrderedReady"
+      }
+    },
+    "rollouts": {},
+    "daemonsets": {},
+    "cronjobs": {},
+    "jobs": {}
+  },
+  "ingresses": {
+    "nginxes": {},
+    "albs": {}
+  },
+  "services": {
+    "natives": {},
+    "nlbs": {
+      "tournament": {
+        "accessLogs": {
+          "enabled": false,
+          "mergeAction": "overwrite"
+        },
+        "deletionProtection": true,
+        "clientRoutingPolicy": "any_availability_zone",
+        "crossZoneLoadBalancing": true,
+        "proxyProtocol": false,
+        "ssl": {
+          "enabled": false,
+          "mergeAction": "overwrite"
+        },
+        "schema": "internal",
+        "deregistrationDelay": 1,
+        "deregistrationConnectionTermination": false,
+        "preserveClientIP": false,
+        "healthcheck": {
+          "probe": {
+            "kind": "http",
+            "path": "/ready",
+            "successCodes": "200",
+            "protocol": "HTTP",
+            "mergeAction": "overwrite"
+          },
+          "healthyThreshold": 3,
+          "unhealthyThreshold": 3,
+          "interval": 10,
+          "timeout": 10,
+          "port": "traffic-port"
+        },
+        "ports": {
+          "grpc": {
+            "name": "grpc",
+            "port": 4444,
+            "targetPort": 4444,
+            "protocol": "TCP"
+          }
+        },
+        "tags": []
+      }
+    }
+  },
+  "storages": {}
+}
